@@ -1,0 +1,39 @@
+{
+  "name": "dsh-cockpit-workbench",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "check": "node --check index.js && node --check client.js && node --check app.js && node --check roster.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "description": "DSH 会话右侧栏个人工作台，支持项目跟进、来源引用、名单导入和 TB 任务",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ezily-y/dsh-cockpit-workbench.git"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "roster.py",
+    "requirements.txt",
+    "docs/"
+  ]
+}

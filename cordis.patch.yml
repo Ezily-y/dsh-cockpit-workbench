@@ -1,0 +1,3 @@
+- insert:
+    - id: cockpit-workbench
+      name: dsh-cockpit-workbench

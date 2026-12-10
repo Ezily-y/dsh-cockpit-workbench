@@ -1,0 +1,15 @@
+.review-ready
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.sqlite*
+*.db
+*.xlsx
+*.xlsm
+*.csv
+*.log
+*.tgz
+local/
+private/
