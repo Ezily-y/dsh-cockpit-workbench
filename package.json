@@ -34,6 +34,7 @@
     "cordis.patch.yml",
     "roster.py",
     "requirements.txt",
-    "docs/"
+    "docs/",
+    "CONTRIBUTING.md"
   ]
 }
