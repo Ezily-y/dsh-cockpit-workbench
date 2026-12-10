@@ -1,6 +1,20 @@
 import {spawn} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const script=fileURLToPath(new URL('./roster.py',import.meta.url));
+const sourcesFile=()=>process.env.DSH_COCKPIT_SOURCES||join(homedir(),'.dsh','cockpit-adapters','sources.json');
+const localOnly=(req,ctx,peer)=>{
+ if(peer)return peer.principal?.kind!=='owner';
+ if(typeof ctx.connection.requestRejection!=='function')return true;
+ const rejection=ctx.connection.requestRejection(req);
+ return rejection===undefined?false:Boolean(rejection);
+};
+const sameOrigin=req=>{
+ const host=req.headers.host,origin=req.headers.origin;
+ return Boolean(host)&&['localhost','127.0.0.1','[::1]'].includes(new URL('http://'+host).hostname)&&Boolean(origin)&&new URL(origin).host===host;
+};
 function rpc(payload){
  return new Promise((resolve,reject)=>{
   const child=spawn(process.env.DSH_ROSTER_PYTHON||'python',['-X','utf8',script],{windowsHide:true});
@@ -28,7 +42,25 @@ export function apply(root){
    }catch(err){send(400,{error:err.message})}
   }
  })));
-}
+  root.inject(['webServer','connection'],ctx=>ctx.effect(()=>ctx.webServer.register({
+   kind:'exact',auth:'required',path:'/cockpit-workbench/sources',handler:async(req,res,peer)=>{
+    const send=(code,value)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))};
+    if(localOnly(req,ctx,peer)||req.method!=='POST'||req.headers['x-cockpit-sources']!=='1'||!sameOrigin(req))return send(403,{error:'仅允许本机同源工作台'});
+    try{
+     const chunks=[];let bytes=0;
+     for await(const c of req){bytes+=c.length;if(bytes>1024*1024)return send(413,{error:'请求过大'});chunks.push(c)}
+     const input=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}');
+     if(input.op!=='load')return send(400,{error:'不支持此操作'});
+     // 连接器把数据写到仓库外的用户目录；这里只读，不执行写入。
+     const raw=await readFile(sourcesFile(),'utf8');
+     if(Buffer.byteLength(raw)>32*1024*1024)return send(413,{error:'连接器数据超过 32 MB'});
+     send(200,JSON.parse(raw));
+    }catch(err){
+     send(err.code==='ENOENT'?404:400,{error:err.code==='ENOENT'?'尚未生成来源数据，请先在连接器目录运行采集':err.message});
+    }
+   }
+  })));
+ }
 const str=(description)=>({type:'string',description});
 function registerRosterTool(ctx){
  ctx.tools.register({

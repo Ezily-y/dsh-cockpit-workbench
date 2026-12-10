@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-01-05 09:00:00",
+  "version": 1,
+  "idempotency": "channel + extId",
+  "counts": { "邮件": 3, "TB": 1, "钉钉": 2 },
+  "problems": [],
+  "records": [
+    {
+      "channel": "TB",
+      "extId": "TB:sample-task-1",
+      "title": "样车甲 周版本测试",
+      "body": "状态：待处理\n截止：2026-01-09\n项目：示例项目\n编号：1001",
+      "date": "2026-01-09",
+      "url": "https://example.invalid/tb/sample-task-1",
+      "author": "指派给我",
+      "stage": "派工",
+      "car": "样车甲",
+      "kind": "测试",
+      "status": "待处理",
+      "due": "2026-01-09"
+    },
+    {
+      "channel": "邮件",
+      "extId": "邮件:sample-mail-1",
+      "title": "示例需求：新增场景数据",
+      "body": "请为样车甲新增两条场景数据，并邮件回复结果。",
+      "date": "2026-01-02",
+      "url": "",
+      "author": "示例需求方",
+      "stage": "原始要求",
+      "car": "样车甲",
+      "kind": "场景引擎"
+    },
+    {
+      "channel": "邮件",
+      "extId": "邮件:sample-mail-2",
+      "title": "回复: 示例需求：新增场景数据",
+      "body": "已受理，本周内反馈。",
+      "date": "2026-01-03",
+      "url": "",
+      "author": "示例委托方",
+      "stage": "受理回邮",
+      "car": "样车甲",
+      "kind": "场景引擎"
+    },
+    {
+      "channel": "邮件",
+      "extId": "邮件:sample-mail-3",
+      "title": "回复: 示例需求：新增场景数据",
+      "body": "已完成两条场景数据，请核对结果清单。",
+      "date": "2026-01-05",
+      "url": "",
+      "author": "示例委托方",
+      "stage": "交付回邮",
+      "car": "样车甲",
+      "kind": "场景引擎"
+    },
+    {
+      "channel": "钉钉",
+      "extId": "钉钉:sample-msg-1",
+      "title": "@我 · 示例同事",
+      "body": "样车甲的场景数据按会议确认范围执行。",
+      "date": "2026-01-04",
+      "url": "",
+      "author": "示例同事",
+      "stage": "确认",
+      "car": "样车甲",
+      "kind": "场景引擎"
+    },
+    {
+      "channel": "钉钉",
+      "extId": "钉钉:sample-msg-2",
+      "title": "@我 · 另一位同事",
+      "body": "这份流程文档你看一下，回头聊。",
+      "date": "2026-01-04",
+      "url": "",
+      "author": "另一位同事",
+      "stage": "确认",
+      "car": "",
+      "kind": ""
+    }
+  ]
+}

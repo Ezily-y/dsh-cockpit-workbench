@@ -258,6 +258,7 @@ document.addEventListener('click',async e=>{
  case 'owners-import':await ownersImport();return;
  case 'workspace-edit':workspaceEditor(false);return;
  case 'category':categoryEditor(id);return;
+ case 'sync-sources':await syncSources();return;
  case 'template':writeCsv(true);return;
  case 'export':writeCsv(false);return;
  case 'import':await selectCsv();return;

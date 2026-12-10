@@ -36,6 +36,7 @@ function configuration(){
  return `<div class="heading"><h1>工作台设置</h1>${btn('新建个人工作台','workspace-new','','primary')}</div>
  <section class="card"><h2>当前工作台</h2><div class="toolbar"><select id="workspace-select" aria-label="切换工作台"><option value="original">${workspaceId==='original'?esc(state.settings.title):'原工作台'}</option>${opts}</select>${btn('修改名称与项目称呼','workspace-edit')}</div><p class="muted">不同工作台分别保存工作分类、事项、职责与关联文件。新建后从空白清单开始。</p></section>
  <section class="card settings"><div class="heading"><h2>工作分类</h2>${btn('新增分类','category')}</div>${state.settings.categories.map(c=>`<div class="file">${esc(c.group?c.group+' / ':'')}${esc(c.title)}${btn('修改','category',c.id)}</div>`).join('')}</section>
+ <section class="card settings"><div class="heading"><h2>来源同步</h2>${btn('同步来源','sync-sources','','primary')}</div><p class="muted">从工作电脑连接器读取 TB、邮件、钉钉记录，按「来源系统 + 上游 ID」去重；重复同步只更新原记录，保留已有引用。</p>${state.lastSync?`<p class="muted">上次同步 ${esc(new Date(state.lastSync.at).toLocaleString())} · 记录 ${state.lastSync.counts?.records||0} 条</p>`:''}${(state.syncCandidates||[]).length?`<p class="muted">待核对候选 ${state.syncCandidates.length} 条</p>`:''}</section>
  <section class="card settings"><h2>事项数据</h2><p>CSV 可用 Excel 编辑。导入前会列出新增和更新数量；已有事项按事项编号匹配。</p><div class="toolbar">${btn('下载 CSV 模板','template')}${btn('导入 CSV','import','','primary')}${btn('导出全部事项','export')}</div></section>`;
 }
 function switchWorkspace(id){
