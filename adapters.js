@@ -36,6 +36,7 @@ function sourceFromRecord(record) {
     body: record.body || '',
     date: record.date || isoDate(),
     url: record.url || '',
+    urlAlt: record.url_plain || '',
     author: record.author || '',
   };
 }
