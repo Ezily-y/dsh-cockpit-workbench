@@ -184,6 +184,18 @@ async function syncSources() {
   render();
 }
 
+// 清空同步来的事项：只删带 extId 的来源所属事项，手工新建的保留
+function clearSynced() {
+  const kept = state.items.filter((item) => !(item.sources || []).some((source) => source.extId));
+  const removed = state.items.length - kept.length;
+  state.items = kept;
+  state.lastSync = null;
+  state.syncCandidates = [];
+  state.syncSeen = {};
+  save();
+  return removed;
+}
+
 function showSyncCandidates(candidates) {
   const dialog = $('editor');
   form('待核对的来源', [], () => {});

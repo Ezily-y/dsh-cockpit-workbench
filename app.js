@@ -57,7 +57,7 @@ function detail(x){
  else {
  body=evidence(x)+`<h3>${node?'节点说明':'工作描述'}</h3><p>${esc(x.description)}</p>`;
  body+=ownerButton(x.car,node?(x.group||'vehicle'):x.type,x.domain||'');
- if(!node)body+=`<div class="item-tools">${btn('编辑事项','edit-item',x.id)}${btn('TB 自动填写','tb-create',x.id)}</div>`;
+ if(!node)body+=`<div class="item-tools">${btn('编辑事项','edit-item',x.id)}${btn('TB 自动填写','tb-create',x.id)}${(x.sources||[]).filter(s=>s.url).slice(0,3).map(s=>`<a class="original-link" href="${esc(webLink(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.channel)} 原文 ↗</a>`).join('')}</div>`;
 
  if(node)body+=`<div class="summary">计划 ${esc(x.start)} 至 ${esc(x.end)}<br>实际 ${esc(x.actual||'待开始')}　${esc(x.finished||'')}<br>里程碑　${x.milestone?'是':'否'}</div>${btn('编辑节点','edit-node')}`;
  if(x.related?.length)body+=`<h3>关联需求</h3>${x.related.map(id=>state.items.find(y=>y.id===id)).filter(Boolean).map(y=>btn(y.title,'related',y.id)).join('')}`;
@@ -259,6 +259,12 @@ document.addEventListener('click',async e=>{
  case 'workspace-edit':workspaceEditor(false);return;
  case 'category':categoryEditor(id);return;
  case 'sync-sources':await syncSources();return;
+ case 'sync-clear':{
+  const synced=state.items.filter(i=>(i.sources||[]).some(s=>s.extId)).length;
+  form('清空同步数据',[],()=>{const removed=clearSynced();notify(`已清空 ${removed} 条同步事项`)});
+  $('fields').insertAdjacentHTML('afterbegin',`<p>将删除 ${synced} 条由同步生成的事项；手工新建的事项和负责人名单不受影响。</p>`);
+  return;
+ }
  case 'template':writeCsv(true);return;
  case 'export':writeCsv(false);return;
  case 'import':await selectCsv();return;
