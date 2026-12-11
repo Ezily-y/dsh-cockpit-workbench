@@ -78,3 +78,20 @@ test('线程标题去掉回复前缀后才归并', () => {
   assert.equal(syncThreadKey('RE: 示例需求'), '示例需求');
   assert.equal(syncThreadKey('示例需求'), '示例需求');
 });
+
+test('上游后来识别出车型时纠正旧事项，不另建一条', () => {
+  const { planSync } = load();
+  const items = [];
+  const withoutCar = structuredClone(fixture);
+  for (const record of withoutCar.records) if (record.channel === 'TB') record.car = '';
+  planSync(items, withoutCar);
+  const task = items.find((x) => x.type === 'test');
+  assert.equal(task.car, '未识别');
+
+  const withCar = structuredClone(fixture);
+  const count = items.length;
+  const plan = planSync(items, withCar);
+  assert.equal(items.length, count, '不应新增事项');
+  assert.equal(items.find((x) => x.type === 'test').car, '样车甲');
+  assert.equal(plan.corrected, 1);
+});

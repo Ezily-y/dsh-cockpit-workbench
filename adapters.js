@@ -86,6 +86,12 @@ function planSync(items, payload) {
       existing.body = record.body || existing.body;
       existing.date = record.date || existing.date;
       existing.url = record.url || existing.url;
+      // 上游后来能识别出车型了：把之前记成「未识别」的事项一起纠正，避免重复建事项
+      if (item.car === '未识别' && record.car) {
+        item.car = record.car;
+        plan.corrected = (plan.corrected || 0) + 1;
+      }
+      if (!item.domain && record.car) item.domain = syncDomain(record.title);
       plan.unchanged += 1;
       return false;
     }
