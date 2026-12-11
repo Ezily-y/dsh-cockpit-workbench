@@ -57,7 +57,7 @@ function detail(x){
  else {
  body=evidence(x)+`<h3>${node?'节点说明':'工作描述'}</h3><p>${esc(x.description)}</p>`;
  body+=ownerButton(x.car,node?(x.group||'vehicle'):x.type,x.domain||'');
- if(!node)body+=`<div class="item-tools">${btn('编辑事项','edit-item',x.id)}${btn('TB 自动填写','tb-create',x.id)}${(x.sources||[]).filter(s=>s.url).slice(0,3).map(s=>`<a class="original-link" href="${esc(webLink(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.channel)} 原文 ↗</a>${s.urlAlt?`<a class="original-link" href="${esc(webLink(s.urlAlt))}" target="_blank" rel="noopener noreferrer">直连 ↗</a>`:''}`).join('')}</div>`;
+ if(!node)body+=`<div class="item-tools">${btn('编辑事项','edit-item',x.id)}${btn('TB 自动填写','tb-create',x.id)}${(x.sources||[]).filter(s=>s.url).slice(0,3).map(s=>`<a class="original-link" href="${esc(webLink(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.channel)} 原文 ↗</a>${(()=>{const alt=s.urlAlt||(/\/tasks\/view\/[^/]+\/task\//.test(s.url)?s.url.replace(/\/tasks\/view\/[^/]+\/task\//,'/task/'):'');return alt?`<a class="original-link" href="${esc(webLink(alt))}" target="_blank" rel="noopener noreferrer">直连 ↗</a>`:''})()}`).join('')}</div>`;
 
  if(node)body+=`<div class="summary">计划 ${esc(x.start)} 至 ${esc(x.end)}<br>实际 ${esc(x.actual||'待开始')}　${esc(x.finished||'')}<br>里程碑　${x.milestone?'是':'否'}</div>${btn('编辑节点','edit-node')}`;
  if(x.related?.length)body+=`<h3>关联需求</h3>${x.related.map(id=>state.items.find(y=>y.id===id)).filter(Boolean).map(y=>btn(y.title,'related',y.id)).join('')}`;
