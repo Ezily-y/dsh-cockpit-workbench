@@ -45,7 +45,11 @@ export function apply(root){
   root.inject(['webServer','connection'],ctx=>ctx.effect(()=>ctx.webServer.register({
    kind:'exact',auth:'required',path:'/cockpit-workbench/sources',handler:async(req,res,peer)=>{
     const send=(code,value)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))};
-    if(localOnly(req,ctx,peer)||req.method!=='POST'||req.headers['x-cockpit-sources']!=='1'||!sameOrigin(req))return send(403,{error:'仅允许本机同源工作台'});
+    // 三道校验分开报原因：同一条 403 说不清是哪道没过
+    if(localOnly(req,ctx,peer))return send(403,{error:'需要本机 DSH 会话身份'});
+    if(req.method!=='POST')return send(405,{error:'只支持 POST'});
+    if(req.headers['x-cockpit-sources']!=='1')return send(403,{error:'缺少同步请求头 X-Cockpit-Sources'});
+    if(!sameOrigin(req))return send(403,{error:`仅允许同一地址的页面调用（Origin=${req.headers.origin||'无'}，Host=${req.headers.host||'无'}）`});
     try{
      const chunks=[];let bytes=0;
      for await(const c of req){bytes+=c.length;if(bytes>1024*1024)return send(413,{error:'请求过大'});chunks.push(c)}
