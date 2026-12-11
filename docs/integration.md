@@ -28,6 +28,45 @@
 
 Agent 工具 workbench_owner_import 支持 spaces、preview、status、confirm。默认值 defaults 与逐行 overrides 为 JSON 字符串。例如第 4 行的科室可填 {"4":{"office":"测试科"}}。先列出目标工作台，再传会话工作目录内的文件路径。收到 questions 后，按使用者的回答重新 preview；拿到 ready 并经确认后，以同一 ID 调 confirm。只有 done 表示写入完成。conflict 时重新比对。工作台关闭时不会执行待办。DS Bot 如果只提供不可读附件 ID，需要在其适配层将本次附件交付到会话可读目录；工作台也提供本地文件选择器。
 
+## 来源同步（工作电脑接入）
+
+工作电脑把三个来源规范成一份 JSON，放在仓库外的 `~/.dsh/cockpit-adapters/sources.json`（可用 `DSH_COCKPIT_SOURCES` 改路径）。宿主提供一个只读端点：
+
+~~~text
+POST /cockpit-workbench/sources
+Header: X-Cockpit-Sources: 1
+Body:   {"op":"load"}
+返回:   {"generatedAt":"…","counts":{"邮件":n,"TB":n,"钉钉":n},"problems":[],"records":[…]}
+~~~
+
+只允许本机同源工作台调用：owner 身份、同源 Origin、且必须带 `X-Cockpit-Sources: 1`。宿主只读该文件，不写入、不执行连接器。
+
+每条记录至少包含 `channel`、`extId`、`title`、`body`、`date`，以及可选的 `url`、`author`、`car`、`kind`、`stage`。`extId` 是幂等键，约定为「来源系统 + 上游稳定 ID」，例如 `TB:<taskId>`、`邮件:<itemId>`、`钉钉:<messageId>`。
+
+前端 `adapters.js` 分三步：`pullSources()` 取数 → `planSync()` 纯函数算差异 → `applySync()` 落库。规则：
+
+| 来源 | 映射 |
+|---|---|
+| TB | 生成「测试派工」事项，状态 `待我派工`，来源标注 `TB 指派` |
+| 邮件 | 按去掉「回复/转发」前缀的主题归并成一条事项；有交付回邮 → `待确认关闭`，否则 `待回邮` |
+| 钉钉 | 只挂到能唯一确定（同车型且同领域，或同车型且唯一）的事项；否则进「待核对候选」，不建事项 |
+
+重复同步只更新原来源的正文与时间，保留 `citations`。上游后来能识别出车型时，重同步直接把「未识别」事项纠正过来，不新建重复事项。`npm test` 用虚构样例覆盖线程归并、幂等、引用保留、候选和纠正规则。
+
+清空同步数据只删带 `extId` 来源的事项，手工新建的事项与负责人名单不受影响。
+
+## 开发模式热加载
+
+面板是 `srcDoc` iframe，正常情况改界面代码要刷新整个浏览器页面。开发时可在插件目录放一个 `dev-hotreload` 标记文件（已在 `.gitignore`，不进仓库），宿主随即提供：
+
+~~~text
+POST /cockpit-workbench/bundle
+Header: X-Cockpit-Bundle: 1
+返回:   {"dev":true,"version":"<mtime:size>","html":"<整份面板文档>"}
+~~~
+
+面板每 2.5 秒比对版本号，变了就用 `document.write` 换掉自己的文档——等效于只刷新这一个面板，数据在 localStorage 不受影响。没有标记文件时该端点只回 `{"dev":false}`。这里没有 `eval`：换的是整份文档，不是执行远端脚本。
+
 ## 真实数据与 TB
 
 当前邮件、钉钉、会议纪要支持手动登记或模拟来源。真实同步器由工作电脑接入。映射到来源的 channel、title、body、date、url、可选 author；被引用的记录保持稳定 id。建议以「系统名 + 原始记录 ID」作为同步幂等键，时间和原文 URL 采用上游值，更新时保留引用。业务对象与车型匹配不明确时返回候选供核对。
