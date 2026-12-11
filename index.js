@@ -1,9 +1,11 @@
 import {spawn} from 'node:child_process';
-import {readFile} from 'node:fs/promises';
+import {readFile,stat} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const script=fileURLToPath(new URL('./roster.py',import.meta.url));
+const bundleFile=fileURLToPath(new URL('./bundle.html',import.meta.url));
+const devMarker=fileURLToPath(new URL('./dev-hotreload',import.meta.url));
 const sourcesFile=()=>process.env.DSH_COCKPIT_SOURCES||join(homedir(),'.dsh','cockpit-adapters','sources.json');
 const localOnly=(req,ctx,peer)=>{
  if(peer)return peer.principal?.kind!=='owner';
@@ -65,6 +67,26 @@ export function apply(root){
      send(200,JSON.parse(raw));
     }catch(err){
      send(err.code==='ENOENT'?404:400,{error:err.code==='ENOENT'?'尚未生成来源数据，请先在连接器目录运行采集':err.message});
+    }
+   }
+  })));
+  // 开发模式热加载：只有插件目录里存在 dev-hotreload 标记时才返回整份文档
+  root.inject(['webServer','connection'],ctx=>ctx.effect(()=>ctx.webServer.register({
+   kind:'exact',auth:'required',path:'/cockpit-workbench/bundle',handler:async(req,res,peer)=>{
+    const send=(code,value)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value))};
+    if(localOnly(req,ctx,peer))return send(403,{error:'需要本机 DSH 会话身份'});
+    if(req.headers['x-cockpit-bundle']!=='1')return send(403,{error:'缺少请求头 X-Cockpit-Bundle'});
+    if(!localHost(req))return send(403,{error:`仅允许本机地址访问（Host=${req.headers.host||'无'}）`});
+    try{
+     await stat(devMarker); // 没有标记文件就当作关闭
+    }catch{
+     return send(200,{dev:false});
+    }
+    try{
+     const [html,info]=await Promise.all([readFile(bundleFile,'utf8'),stat(bundleFile)]);
+     send(200,{dev:true,version:String(info.mtimeMs)+':'+info.size,html});
+    }catch(err){
+     send(200,{dev:false,error:err.code==='ENOENT'?'还没有构建产物，先运行 npm run build':err.message});
     }
    }
   })));
