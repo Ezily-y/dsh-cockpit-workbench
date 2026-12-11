@@ -179,9 +179,14 @@ async function syncSources() {
 }
 
 function showSyncCandidates(candidates) {
-  form('待核对的来源', [], () => {});
   const dialog = $('editor');
-  $('fields').innerHTML = '<p>这些记录无法可靠对应到已有事项，先保留候选，不自动建事项。</p>' +
+  form('待核对的来源', [], () => {});
+  $('fields').innerHTML = '<p>这些记录无法可靠对应到已有事项，先保留候选，不自动建事项。关闭后可在设置页再次同步。</p>' +
     candidates.map((c) => `<p>${esc(c.channel)} · ${esc(c.date)} · ${esc(c.title)}<br>${esc(String(c.body || '').slice(0, 160))}</p>`).join('');
-  dialog.querySelector('footer').hidden = true;
+  // 只留「关闭」：这个对话框只是查看，不该有保存动作，也不能没有出口
+  const save = dialog.querySelector('[value=ok]');
+  if (save) save.hidden = true;
+  const cancel = dialog.querySelector('[value=cancel]');
+  if (cancel) cancel.textContent = '关闭';
+  dialog.querySelector('footer').hidden = false;
 }
