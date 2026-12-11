@@ -12,8 +12,19 @@ const localOnly=(req,ctx,peer)=>{
  return rejection===undefined?false:Boolean(rejection);
 };
 const sameOrigin=req=>{
- const host=req.headers.host,origin=req.headers.origin;
- return Boolean(host)&&['localhost','127.0.0.1','[::1]'].includes(new URL('http://'+host).hostname)&&Boolean(origin)&&new URL(origin).host===host;
+ const host=req.headers.host;
+ if(!host)return false;
+ let hostname;
+ try{hostname=new URL('http://'+host).hostname}catch{return false}
+ if(!['localhost','127.0.0.1','[::1]'].includes(hostname))return false;
+ const origin=req.headers.origin;
+ if(origin){
+  try{return new URL(origin).host===host}catch{return false}
+ }
+ // 工作台页面在 srcDoc iframe 里，这种 fetch 不带 Origin。
+ // 此时改用 Fetch Metadata：只接受同源/同站发起，跨站页面会被浏览器标成 cross-site。
+ const site=req.headers['sec-fetch-site'];
+ return site==='same-origin'||site==='same-site'||site==='none';
 };
 function rpc(payload){
  return new Promise((resolve,reject)=>{
