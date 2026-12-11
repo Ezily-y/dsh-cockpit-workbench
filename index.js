@@ -11,20 +11,13 @@ const localOnly=(req,ctx,peer)=>{
  const rejection=ctx.connection.requestRejection(req);
  return rejection===undefined?false:Boolean(rejection);
 };
-const sameOrigin=req=>{
+// 只要求请求地址是本机回环地址。
+// 跨站页面读不到这里的数据：浏览器不允许跨站带上自定义请求头 X-Cockpit-Sources，
+// 会先发 OPTIONS 预检，而本服务不应答预检，请求在浏览器侧就被拦下。
+const localHost=req=>{
  const host=req.headers.host;
  if(!host)return false;
- let hostname;
- try{hostname=new URL('http://'+host).hostname}catch{return false}
- if(!['localhost','127.0.0.1','[::1]'].includes(hostname))return false;
- const origin=req.headers.origin;
- if(origin){
-  try{return new URL(origin).host===host}catch{return false}
- }
- // 工作台页面在 srcDoc iframe 里，这种 fetch 不带 Origin。
- // 此时改用 Fetch Metadata：只接受同源/同站发起，跨站页面会被浏览器标成 cross-site。
- const site=req.headers['sec-fetch-site'];
- return site==='same-origin'||site==='same-site'||site==='none';
+ try{return ['localhost','127.0.0.1','[::1]'].includes(new URL('http://'+host).hostname)}catch{return false}
 };
 function rpc(payload){
  return new Promise((resolve,reject)=>{
@@ -60,7 +53,7 @@ export function apply(root){
     if(localOnly(req,ctx,peer))return send(403,{error:'需要本机 DSH 会话身份'});
     if(req.method!=='POST')return send(405,{error:'只支持 POST'});
     if(req.headers['x-cockpit-sources']!=='1')return send(403,{error:'缺少同步请求头 X-Cockpit-Sources'});
-    if(!sameOrigin(req))return send(403,{error:`仅允许同一地址的页面调用（Origin=${req.headers.origin||'无'}，Host=${req.headers.host||'无'}）`});
+    if(!localHost(req))return send(403,{error:`仅允许本机地址访问（Host=${req.headers.host||'无'}）`});
     try{
      const chunks=[];let bytes=0;
      for await(const c of req){bytes+=c.length;if(bytes>1024*1024)return send(413,{error:'请求过大'});chunks.push(c)}
