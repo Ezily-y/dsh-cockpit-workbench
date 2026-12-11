@@ -40,11 +40,22 @@ function needsAction(x){return ['待确认关闭','待我确认','待我派工',
 const nextAction=x=>({'待确认关闭':'核对回复，确认是否关闭','待我派工':'前往测试平台派工','待我确认':'核对信息并确认','待处理':'处理这项工作','需复测':'确认复测安排','等待反馈':'跟进反馈','待回邮':'跟进回邮'}[x.status]||'');
 const due=x=>x.follow&&x.follow<=isoDate()&&!['已关闭','已完成','已回填 TB'].includes(x.status);
 function pageItems(){return state.items.filter(x=>{
+ // 「今日」里可以按车型屏蔽：被屏蔽的车型不出现在任何事项列表
+ if((state.settings.hiddenCars||[]).includes(x.car))return false;
  if(view.page==='today') return responsible(x)&&(needsAction(x)||due(x));
  if(view.car!=='*'&&x.car!==view.car)return false;
 
  return x.type===view.page;
 })}
+// 屏蔽车型：按车型逐个切换显示/屏蔽，保存在工作台设置里
+function hideCarsDialog(){
+ const cars=[...new Set([...state.items.map(x=>x.car),...state.settings.hiddenCars||[]].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+ if(!cars.length)throw Error('还没有可屏蔽的车型');
+ const hidden=new Set(state.settings.hiddenCars||[]);
+ form('屏蔽车型',cars.map(c=>['car:'+c,c,hidden.has(c)?'1':'0','select',[['0','显示'],['1','屏蔽']]]),f=>{
+  state.settings.hiddenCars=cars.filter(c=>f['car:'+c]==='1');
+ });
+}
 function row(x){return `<button class="row ${view.selected===x.id?'selected':''}" data-act="select" data-id="${esc(x.id)}"><span><strong>${esc(x.title)}</strong><small>${esc(state.settings.unit)} ${esc(x.car)} · ${esc(workLabel(x.type))}${view.page==='today'&&nextAction(x)?' · '+esc(nextAction(x)):x.domain?' · '+esc(x.domain):''}</small></span>${tag(x.status)}</button>`}
 function sources(obj,project=false){return (obj.sources||[]).map((s,i)=>`<details class="source" ${project?'data-note="'+i+'"':''}><summary><small>${esc(s.date)}</small>　${tag(s.channel)}　${esc(s.title)}</summary><p>${esc(s.body)}</p>${sourceLink(s)} ${btn('编辑记录',project?'edit-note':'edit-source',String(i))}${project?evidence(s,true):''}</details>`).join('')||empty('尚无来源记录')}
 function files(list,upload=true){return [...(list||[])].sort((a,b)=>(a.purpose||'').localeCompare(b.purpose||'','zh-CN')).map(f=>`<div class="file">${icon('file')}${esc(f.name)} ${f.purpose?tag(f.purpose):''} <small>${f.kind==='local'?'本地原件':'已有副本'}</small> ${btn(f.kind==='local'?'查看原件':'下载',f.kind==='local'?'original':'file',f.id||f.name)}${f.kind==='local'?btn('整理','file-meta',f.id)+btn('解除关联','unlink',f.id):''}</div>`).join('')+(upload?`<div class="drag" data-drop>拖入本地原件，或 ${btn('关联本地文件','upload')}</div>`:'')}
@@ -114,7 +125,8 @@ function render(){
  }
  const carSelect=isToday?'':`<select aria-label="${esc(state.settings.unit)}" id="car">${(p==='scene'?['*',...cars]:cars).map(c=>`<option value="${esc(c)}" ${c===view.car?'selected':''}>${c==='*'?'全部项目':esc(state.settings.unit)+' '+esc(c)}</option>`).join('')}</select>`;
  const menu=features(p).projectTree?`<details class="fleet-menu"><summary>${esc(state.settings.unit)}管理</summary><div>${btn('新增'+state.settings.unit,'fleet-add')}${view.car&&view.car!=='*'?btn('编辑'+state.settings.unit,'fleet-edit')+btn('删除'+state.settings.unit,'fleet-remove'):''}</div></details>`:'';
- let html=`<div class="heading"><h1>${esc(workLabel(p))}</h1><div class="toolbar">${isToday?tag(isoDate())+btn('同步来源','sync-sources')+btn('新建事项','new-item','','primary'):carSelect}${!isToday&&view.tab!=='文件'?btn(view.tab==='节点计划'?'添加节点':'新建事项',view.tab==='节点计划'?'new-node':'new-item'):''}${menu}</div></div>`;
+ let html=`<div class="heading"><h1>${esc(workLabel(p))}</h1><div class="toolbar">${isToday?tag(isoDate())+btn('屏蔽车型','hide-cars')+btn('同步来源','sync-sources')+btn('新建事项','new-item','','primary'):carSelect}${!isToday&&view.tab!=='文件'?btn(view.tab==='节点计划'?'添加节点':'新建事项',view.tab==='节点计划'?'new-node':'new-item'):''}${menu}</div></div>`;
+ if(isToday&&(state.settings.hiddenCars||[]).length)html+=`<div class="note"><span>已屏蔽：${esc(state.settings.hiddenCars.join('、'))}</span>${btn('恢复显示','hide-cars')}</div>`;
  if(isToday&&!state.items.length)html+=`<div class="note"><span>从第一项工作开始，也可导入现有事项。</span>${btn('导入 CSV','import')}</div>`;
  if(!isToday){
  html+=view.car&&view.car!=='*'&&(!selected()||state.owners.some(r=>r.car===view.car&&r.type===p))?`<div class="project-owner">${ownerButton(view.car,p)}</div>`:'';
@@ -259,6 +271,7 @@ document.addEventListener('click',async e=>{
  case 'workspace-edit':workspaceEditor(false);return;
  case 'category':categoryEditor(id);return;
  case 'sync-sources':await syncSources();return;
+ case 'hide-cars':hideCarsDialog();return;
  case 'sync-clear':{
   const synced=state.items.filter(i=>(i.sources||[]).some(s=>s.extId)).length;
   form('清空同步数据',[],()=>{const removed=clearSynced();notify(`已清空 ${removed} 条同步事项`)});
