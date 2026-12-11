@@ -114,7 +114,7 @@ function render(){
  }
  const carSelect=isToday?'':`<select aria-label="${esc(state.settings.unit)}" id="car">${(p==='scene'?['*',...cars]:cars).map(c=>`<option value="${esc(c)}" ${c===view.car?'selected':''}>${c==='*'?'全部项目':esc(state.settings.unit)+' '+esc(c)}</option>`).join('')}</select>`;
  const menu=features(p).projectTree?`<details class="fleet-menu"><summary>${esc(state.settings.unit)}管理</summary><div>${btn('新增'+state.settings.unit,'fleet-add')}${view.car&&view.car!=='*'?btn('编辑'+state.settings.unit,'fleet-edit')+btn('删除'+state.settings.unit,'fleet-remove'):''}</div></details>`:'';
- let html=`<div class="heading"><h1>${esc(workLabel(p))}</h1><div class="toolbar">${isToday?tag(isoDate())+btn('新建事项','new-item','','primary'):carSelect}${!isToday&&view.tab!=='文件'?btn(view.tab==='节点计划'?'添加节点':'新建事项',view.tab==='节点计划'?'new-node':'new-item'):''}${menu}</div></div>`;
+ let html=`<div class="heading"><h1>${esc(workLabel(p))}</h1><div class="toolbar">${isToday?tag(isoDate())+btn('同步来源','sync-sources')+btn('新建事项','new-item','','primary'):carSelect}${!isToday&&view.tab!=='文件'?btn(view.tab==='节点计划'?'添加节点':'新建事项',view.tab==='节点计划'?'new-node':'new-item'):''}${menu}</div></div>`;
  if(isToday&&!state.items.length)html+=`<div class="note"><span>从第一项工作开始，也可导入现有事项。</span>${btn('导入 CSV','import')}</div>`;
  if(!isToday){
  html+=view.car&&view.car!=='*'&&(!selected()||state.owners.some(r=>r.car===view.car&&r.type===p))?`<div class="project-owner">${ownerButton(view.car,p)}</div>`:'';
